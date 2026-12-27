@@ -66,7 +66,9 @@ jobs:
         if: steps.login.outputs.ready == 'true'
         with:
           name: tide-times-preview
-          path: ${{ runner.temp }}/tide-artifacts/*.png
+          path: |
+            ${{ runner.temp }}/tide-artifacts/*.png
+            ${{ runner.temp }}/tide-artifacts/INSTALL.txt
           if-no-files-found: error
       - name: Skip preview until the secret exists
         if: steps.login.outputs.ready != 'true' && github.event_name == 'workflow_dispatch'

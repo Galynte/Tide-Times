@@ -28,5 +28,15 @@ preview_one() {
   rm -f "$url_file"
 }
 
-preview_one "Amazfit Bip Max" "TideTimes-BipMax"
-preview_one "Amazfit Bip 6" "TideTimes-Bip6"
+preview_one "Amazfit Bip Max" "1-Amazfit-Bip-Max"
+preview_one "Amazfit Bip 6" "2-Amazfit-Bip-6-only"
+
+cat > "$out/INSTALL.txt" <<'EOF'
+Scan 1-Amazfit-Bip-Max.png if the Zepp app shows Amazfit Bip Max.
+The Bip Max is also sold as Bip 6 Max. Do not scan the Bip 6 code on a Bip Max.
+
+Scan 2-Amazfit-Bip-6-only.png only if the Zepp app shows Amazfit Bip 6.
+
+Open the Zepp app, go to the watch page, open Developer Mode, and scan from there.
+If Zepp says the app does not exist on this device, the scanned code was built for the other watch.
+EOF

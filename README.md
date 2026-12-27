@@ -36,7 +36,7 @@ From a computer that can run Zeus:
 2. Encode the login file with `base64 -w0 ~/.zepp/.zeus`. On macOS, use `base64 ~/.zepp/.zeus`.
 3. Save that value as the `ZEUS_CONFIG` secret.
 
-Then push to this branch or `main`. Open the workflow run and download `tide-times-preview`. Scan `TideTimes-BipMax.png` or `TideTimes-Bip6.png` with the Zepp app.
+Then push to this branch or `main`. Open the workflow run and download `tide-times-preview`. If the Zepp app shows Amazfit Bip Max, scan `1-Amazfit-Bip-Max.png`. The Bip Max is also sold as Bip 6 Max. Scan `2-Amazfit-Bip-6-only.png` only for a Bip 6. Scanning the other watch's code makes Zepp say the app does not exist on this device.
 
 The login token expires. If the preview job says the login was not restored, sign in again and update the secrets.
 
