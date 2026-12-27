@@ -11,13 +11,75 @@ import {
   stationLabel,
   tableExpired,
   tideStation,
-  toggleUnits,
   upcoming,
-  units,
 } from "../utils/model";
 
 const { width, height } = getDeviceInfo();
 const time = new Time();
+
+function curveHeight(start, end, at) {
+  const span = end[0] - start[0];
+  if (span <= 0) return end[2];
+  const progress = (at - start[0]) / span;
+  const wave = (1 - Math.cos(Math.PI * progress)) / 2;
+  return start[2] + (end[2] - start[2]) * wave;
+}
+
+function drawCurve(canvas, station, now, chartW, chartH) {
+  const events = station.events;
+  let index = 0;
+  while (index < events.length && events[index][0] < now) index++;
+  const startIndex = index > 0 ? index - 1 : 0;
+  const windowEvents = [];
+  for (let i = startIndex; i < events.length && windowEvents.length < 5; i++) {
+    windowEvents.push(events[i]);
+  }
+  if (windowEvents.length < 2) return;
+
+  let minH = windowEvents[0][2];
+  let maxH = windowEvents[0][2];
+  for (let i = 1; i < windowEvents.length; i++) {
+    if (windowEvents[i][2] < minH) minH = windowEvents[i][2];
+    if (windowEvents[i][2] > maxH) maxH = windowEvents[i][2];
+  }
+  const padH = Math.max(8, Math.round((maxH - minH) * 0.15));
+  minH -= padH;
+  maxH += padH;
+
+  const t0 = windowEvents[0][0];
+  const t1 = windowEvents[windowEvents.length - 1][0];
+  const samples = 36;
+  let prev = null;
+  canvas.setPaint({ color: 0x7ee0ff, line_width: 3 });
+  for (let i = 0; i <= samples; i++) {
+    const at = t0 + ((t1 - t0) * i) / samples;
+    let level = windowEvents[0][2];
+    for (let e = 0; e < windowEvents.length - 1; e++) {
+      if (at >= windowEvents[e][0] && at <= windowEvents[e + 1][0]) {
+        level = curveHeight(windowEvents[e], windowEvents[e + 1], at);
+        break;
+      }
+    }
+    const x = Math.round((i / samples) * (chartW - 8)) + 4;
+    const y = Math.round(((maxH - level) / (maxH - minH)) * (chartH - 16)) + 8;
+    if (prev) {
+      canvas.drawLine({ x1: prev.x, y1: prev.y, x2: x, y2: y, color: 0x7ee0ff });
+    }
+    prev = { x, y };
+  }
+
+  for (let i = 0; i < windowEvents.length; i++) {
+    const event = windowEvents[i];
+    const x = Math.round(((event[0] - t0) / (t1 - t0)) * (chartW - 8)) + 4;
+    const y = Math.round(((maxH - event[2]) / (maxH - minH)) * (chartH - 16)) + 8;
+    canvas.drawCircle({
+      center_x: x,
+      center_y: y,
+      radius: 4,
+      color: event[1] === 1 ? 0x7ee0ff : 0x9eb6c9,
+    });
+  }
+}
 
 Page({
   state: {
@@ -51,8 +113,6 @@ Page({
     }
     this.state.widgets = [];
 
-    const station = tideStation();
-    const now = nowMs();
     const pad = 16;
     const top = 72;
     const add = (item) => {
@@ -68,11 +128,14 @@ Page({
       color: 0x071820,
     }));
 
+    const station = tideStation();
+    const now = nowMs();
+
     add(createWidget(widget.BUTTON, {
       x: pad,
       y: top,
       w: width - pad * 2,
-      h: 52,
+      h: 48,
       radius: 16,
       text: stationLabel(station) + "  ▾",
       text_size: 22,
@@ -84,101 +147,99 @@ Page({
       },
     }));
 
-    if (tableExpired(now)) {
+    if (tableExpired(now) || station.events.length === 0) {
       add(createWidget(widget.TEXT, {
         x: pad,
-        y: top + 80,
+        y: top + 70,
         w: width - pad * 2,
-        h: 160,
+        h: 140,
         color: 0xffffff,
         text_size: 22,
         align_h: align.CENTER_H,
         text_style: text_style.WRAP,
-        text: "The tide table in this build has ended. Rebuild the app to refresh it.",
+        text: station.events.length === 0 ? "No tide data is stored for this harbor." : "The tide table in this build has ended.",
       }));
       return;
     }
 
-    const nextEvents = upcoming(station, now, height >= 500 ? 5 : 3);
+    const nextEvents = upcoming(station, now, 4);
     if (nextEvents.length === 0) {
       add(createWidget(widget.TEXT, {
         x: pad,
-        y: top + 80,
+        y: top + 70,
         w: width - pad * 2,
-        h: 120,
+        h: 100,
         color: 0xffffff,
         text_size: 22,
         align_h: align.CENTER_H,
         text_style: text_style.WRAP,
-        text: "No later tides are stored for this station.",
+        text: "No later tides are stored for this harbor.",
       }));
       return;
     }
 
     const next = nextEvents[0];
     const isHigh = next[1] === 1;
-    const cardY = top + 60;
-    const cardH = 148;
-    add(createWidget(widget.FILL_RECT, {
-      x: pad,
-      y: cardY,
-      w: width - pad * 2,
-      h: cardH,
-      radius: 20,
-      color: 0x0e2a3d,
-    }));
     add(createWidget(widget.TEXT, {
-      x: pad + 12,
-      y: cardY + 8,
-      w: width - pad * 2 - 24,
-      h: 26,
+      x: pad,
+      y: top + 56,
+      w: width - pad * 2,
+      h: 28,
       color: isHigh ? 0x7ee0ff : 0x9eb6c9,
       text_size: 18,
       align_h: align.CENTER_H,
-      text: isHigh ? "NEXT HIGH TIDE" : "NEXT LOW TIDE",
+      text: (isHigh ? "NEXT HIGH  " : "NEXT LOW  ") + formatClock(next[0], station.timezone),
     }));
     add(createWidget(widget.TEXT, {
-      x: pad + 12,
-      y: cardY + 34,
-      w: width - pad * 2 - 24,
-      h: 46,
+      x: pad,
+      y: top + 84,
+      w: width - pad * 2,
+      h: 42,
       color: 0xffffff,
-      text_size: 36,
+      text_size: 32,
       align_h: align.CENTER_H,
       align_v: align.CENTER_V,
-      text: formatClock(next[0], station.timezone),
+      text: formatUntil(next[0], now),
     }));
     add(createWidget(widget.TEXT, {
-      x: pad + 12,
-      y: cardY + 82,
-      w: width - pad * 2 - 24,
-      h: 26,
+      x: pad,
+      y: top + 126,
+      w: width - pad * 2,
+      h: 24,
       color: 0xd5e6f0,
-      text_size: 18,
+      text_size: 16,
       align_h: align.CENTER_H,
-      text: formatUntil(next[0], now) + "  ·  " + formatHeight(next[2]),
-    }));
-    add(createWidget(widget.TEXT, {
-      x: pad + 12,
-      y: cardY + 110,
-      w: width - pad * 2 - 24,
-      h: 26,
-      color: 0x8fb0c4,
-      text_size: 15,
-      align_h: align.CENTER_H,
-      text: formatDay(next[0], station.timezone) + "  ·  " + station.datum + "  ·  station time",
+      text: formatHeight(next[2]) + "  ·  " + formatDay(next[0], station.timezone) + "  ·  " + station.datum,
     }));
 
-    let rowY = cardY + cardH + 8;
-    const rowH = 30;
-    const creditsY = height - 88;
-    for (let i = 1; i < nextEvents.length && rowY + rowH <= creditsY; i++) {
+    const chartY = top + 156;
+    const chartH = 132;
+    const chartW = width - pad * 2;
+    add(createWidget(widget.FILL_RECT, {
+      x: pad,
+      y: chartY,
+      w: chartW,
+      h: chartH,
+      radius: 16,
+      color: 0x0e2a3d,
+    }));
+    const canvas = add(createWidget(widget.CANVAS, {
+      x: pad,
+      y: chartY,
+      w: chartW,
+      h: chartH,
+    }));
+    drawCurve(canvas, station, now, chartW, chartH);
+
+    let rowY = chartY + chartH + 8;
+    const rowH = 28;
+    for (let i = 1; i < nextEvents.length && rowY + rowH < height - 16; i++) {
       const event = nextEvents[i];
       const high = event[1] === 1;
       add(createWidget(widget.TEXT, {
         x: pad,
         y: rowY,
-        w: 78,
+        w: 70,
         h: rowH,
         color: high ? 0x7ee0ff : 0x9eb6c9,
         text_size: 18,
@@ -186,14 +247,14 @@ Page({
         text: high ? "High" : "Low",
       }));
       add(createWidget(widget.TEXT, {
-        x: pad + 78,
+        x: pad + 70,
         y: rowY,
-        w: width - pad * 2 - 168,
+        w: width - pad * 2 - 160,
         h: rowH,
         color: 0xffffff,
         text_size: 18,
         align_v: align.CENTER_V,
-        text: formatDay(event[0], station.timezone) + "  " + formatClock(event[0], station.timezone),
+        text: formatClock(event[0], station.timezone),
       }));
       add(createWidget(widget.TEXT, {
         x: width - pad - 90,
@@ -208,52 +269,6 @@ Page({
       }));
       rowY += rowH;
     }
-
-    const buttonY = height - 58;
-    const buttonW = Math.floor((width - pad * 2 - 12) / 3);
-    const labels = [
-      { text: "Places", url: "page/places" },
-      { text: "3 days", url: "page/schedule" },
-      { text: units() === "m" ? "Feet" : "Meters", action: "units" },
-    ];
-    for (let i = 0; i < labels.length; i++) {
-      const item = labels[i];
-      add(createWidget(widget.BUTTON, {
-        x: pad + i * (buttonW + 6),
-        y: buttonY,
-        w: buttonW,
-        h: 44,
-        radius: 14,
-        text: item.text,
-        text_size: 18,
-        color: 0xffffff,
-        normal_color: 0x1a4d6e,
-        press_color: 0x24648c,
-        click_func: () => {
-          if (item.action === "units") {
-            toggleUnits();
-            this.draw();
-          } else {
-            push({ url: item.url });
-          }
-        },
-      }));
-    }
-
-    add(createWidget(widget.BUTTON, {
-      x: pad,
-      y: buttonY - 30,
-      w: width - pad * 2,
-      h: 26,
-      text: "Not for navigation  ·  Credits",
-      text_size: 14,
-      color: 0x8fb0c4,
-      normal_color: 0x071820,
-      press_color: 0x12344c,
-      click_func: () => {
-        push({ url: "page/credits" });
-      },
-    }));
   },
 
   onDestroy() {

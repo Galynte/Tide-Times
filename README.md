@@ -71,7 +71,7 @@ A preview install is a developer build. If the app later refuses to open, run `z
 
 - The app opens on New York.
 - Tap the city name at the top, or **Places**, to choose another harbor.
-- The home screen shows the next tide, the countdown, and the following tides.
+- The home screen shows the next tide, a curve of the coming highs and lows, and the following tide times.
 - **3 days** lists the next three days of highs and lows.
 - **Feet** / **Meters** switches the height units.
 - Times are the tide station's local time, including daylight saving time.

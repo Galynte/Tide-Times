@@ -1,6 +1,6 @@
 import { Time } from "@zos/sensor";
 import * as sensor from "@zos/sensor";
-import { EVENTS } from "../data/events";
+import { loadStationEvents } from "./tide-file";
 import {
   selectedStation,
   stationById,
@@ -45,7 +45,7 @@ export function tideStation(id) {
     datum: station.datum,
     license: station.license,
     attribution: station.attribution,
-    events: EVENTS[station.id] || [],
+    events: loadStationEvents(station.id),
   };
 }
 

@@ -157,5 +157,17 @@ export const EVENTS = ${JSON.stringify(eventsById)};
 mkdirSync(join(root, "data"), { recursive: true });
 writeFileSync(join(root, "data", "stations.js"), stationsOutput);
 writeFileSync(join(root, "data", "events.js"), eventsOutput);
+
+const assetTargets = ["bip-max", "bip-6", "bip-max.w432-s", "bip-max.w450-s"];
+for (const target of assetTargets) {
+  const dir = join(root, "assets", target, "tides");
+  mkdirSync(dir, { recursive: true });
+  for (const station of stations) {
+    const file = station.id.replace("/", "_") + ".json";
+    writeFileSync(join(dir, file), JSON.stringify(eventsById[station.id]));
+  }
+}
+
 console.log(`wrote data/stations.js (${Math.round(stationsOutput.length / 1024)} KB)`);
 console.log(`wrote data/events.js (${Math.round(eventsOutput.length / 1024)} KB)`);
+console.log(`wrote per-station tide files for ${assetTargets.join(", ")}`);
