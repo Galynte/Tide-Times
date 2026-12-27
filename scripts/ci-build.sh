@@ -17,4 +17,7 @@ build_one() {
 build_one "Amazfit Bip Max" "$out/TideTimes-BipMax.zab"
 build_one "Amazfit Bip 6" "$out/TideTimes-Bip6.zab"
 
+python3 scripts/make-store-assets.py
+cp store/* "$out/"
+
 ls -lh "$out"
