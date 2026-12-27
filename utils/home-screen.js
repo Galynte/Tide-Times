@@ -71,7 +71,7 @@ function drawCurve(events, now, chartX, chartY, chartW, chartH) {
     });
   }
 
-  let nowX = chartX + 8 + Math.round(((now - LOOKBACK_MS) / WINDOW_MS) * (chartW - 16));
+  let nowX = chartX + 8 + Math.round(((now - windowStart) / WINDOW_MS) * (chartW - 16));
   if (nowX < chartX + 4) nowX = chartX + 4;
   if (nowX > chartX + chartW - 8) nowX = chartX + chartW - 8;
   createWidget(widget.FILL_RECT, {
