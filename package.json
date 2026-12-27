@@ -8,11 +8,14 @@
     "tides": "node scripts/build-tides.mjs",
     "icon": "node scripts/make-icon.mjs",
     "build": "zeus build",
-    "preview": "zeus preview"
+    "preview": "zeus preview",
+    "ci:build": "bash scripts/ci-build.sh",
+    "ci:preview": "bash scripts/ci-preview.sh"
   },
   "devDependencies": {
     "@slackwater/database": "1.0.0-beta.0",
     "@slackwater/engine": "2.0.0",
-    "@zeppos/zeus-cli": "1.10.3"
+    "@zeppos/zeus-cli": "1.10.3",
+    "qrcode": "1.5.4"
   }
 }

@@ -14,6 +14,35 @@ These are astronomical predictions for planning. They are not for navigation.
 
 The Zepp phone app is only used to install the watch app. You do not build or install a second phone app.
 
+## Pipeline
+
+GitHub Actions installs dependencies, checks the tide table, and builds both watch packages. After a Zepp login secret is saved, the same workflow also signs in to Zeus and publishes install QR codes.
+
+The build job does not need a login. The preview job needs one secret.
+
+1. On a computer with this repo, sign in once:
+
+   ```sh
+   npm install
+   npx zeus login
+   ```
+
+2. Encode the Zeus login file:
+
+   ```sh
+   base64 -w0 ~/.zepp/.zeus
+   ```
+
+   On macOS, use `base64 ~/.zepp/.zeus`.
+
+3. In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**. Name it `ZEUS_CONFIG` and paste the encoded value. Do not commit that value or paste it into a chat.
+
+4. Run the **Zepp build** workflow, or push to `main`. Open the workflow run and download `tide-times-preview`. Scan `TideTimes-BipMax.png` or `TideTimes-Bip6.png` with the Zepp app.
+
+The login token expires. If the preview job says the login was not restored, run `zeus login` again and update `ZEUS_CONFIG`.
+
+Pull requests only build the packages. They do not use the login secret.
+
 ## Install on the watch
 
 1. Create the developer account and sign in once:
