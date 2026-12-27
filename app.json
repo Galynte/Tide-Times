@@ -5,8 +5,8 @@
     "appName": "Tide Times",
     "appType": "app",
     "version": {
-      "code": 3,
-      "name": "1.0.2"
+      "code": 4,
+      "name": "1.0.3"
     },
     "icon": "icon.png",
     "vender": "Matthew",
@@ -37,9 +37,7 @@
       "platforms": [
         {
           "name": "Amazfit Bip Max",
-          "deviceSource": 11206915
-        },
-        {
+          "deviceSource": 11206915,
           "st": "s",
           "sr": "w432",
           "dw": 432

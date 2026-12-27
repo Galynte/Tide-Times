@@ -1,47 +1,26 @@
-import { createWidget, widget, align, text_style, updateStatusBarTitle } from "@zos/ui";
-import { getDeviceInfo } from "@zos/device";
-import { selectedStation } from "../utils/catalog";
-
-const { width, height } = getDeviceInfo();
+import { createWidget, widget, align, text_style } from "@zos/ui";
+import { screenSize } from "../utils/screen";
 
 Page({
   build() {
-    updateStatusBarTitle("Credits");
-    const station = selectedStation();
-    const container = createWidget(widget.VIEW_CONTAINER, {
+    const screen = screenSize();
+    createWidget(widget.FILL_RECT, {
       x: 0,
-      y: 68,
-      w: width,
-      h: height - 68,
+      y: 0,
+      w: screen.width,
+      h: screen.height,
+      color: 0x0c4a60,
     });
-    const text = [
-      "Tide Times works on the watch with no phone connection after it is installed.",
-      "",
-      "Times are astronomical predictions for the selected tide gauge. Weather, rivers, and storm surge can change the real water level.",
-      "",
-      "Do not use these times for navigation or any safety decision.",
-      "",
-      "Current station: " + station.place,
-      station.attribution,
-      "License: " + station.license,
-      "",
-      "Harmonic predictions use the Slackwater engine and the Slackwater / Open Waters station database. US stations use NOAA public-domain harmonics. Other stations are credited above.",
-      "",
-      "Location names also use GeoNames, OpenStreetMap, and Marine Regions.",
-      "",
-      "London and Barcelona gauges are licensed for non-commercial use.",
-    ].join("\n");
-
-    container.createWidget(widget.TEXT, {
+    createWidget(widget.TEXT, {
       x: 16,
-      y: 8,
-      w: width - 32,
-      h: 720,
+      y: 78,
+      w: screen.width - 32,
+      h: screen.height - 96,
       color: 0xffffff,
       text_size: 18,
       align_h: align.LEFT,
       text_style: text_style.WRAP,
-      text: text,
+      text: "Tide Times shows astronomical tide predictions on the watch.\n\nNew York uses the NOAA Battery gauge. Times are local to the harbor and are not for navigation.\n\nNOAA harmonics are public domain. Other harbors use the Slackwater / Open Waters database.",
     });
   },
 });

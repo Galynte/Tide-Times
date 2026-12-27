@@ -1,62 +1,60 @@
-import { createWidget, widget, updateStatusBarTitle } from "@zos/ui";
-import { getDeviceInfo } from "@zos/device";
-import {
-  formatClock,
-  formatDay,
-  formatHeight,
-  localParts,
-  nowMs,
-  tideStation,
-  upcoming,
-} from "../utils/model";
+import { createWidget, widget } from "@zos/ui";
+import { NY_EVENTS } from "../data/new-york";
+import { screenSize } from "../utils/screen";
+import { formatClock, formatDay, formatHeight, localParts, nowMs, upcoming } from "../utils/clock";
 
-const { width, height } = getDeviceInfo();
+const ZONE = "America/New_York";
 
 Page({
   build() {
-    updateStatusBarTitle("3 days");
-    const station = tideStation();
+    const screen = screenSize();
+    createWidget(widget.FILL_RECT, {
+      x: 0,
+      y: 0,
+      w: screen.width,
+      h: screen.height,
+      color: 0x0c4a60,
+    });
+
     const now = nowMs();
-    const today = localParts(now, station.timezone).date;
-    const events = upcoming(station, now, 20);
+    const today = localParts(now, ZONE).date;
+    const events = upcoming(NY_EVENTS, now, 20);
     const rows = [];
     let lastDate = "";
     let dayCount = 0;
     for (let i = 0; i < events.length; i++) {
       const event = events[i];
-      const date = localParts(event[0], station.timezone).date;
+      const date = localParts(event[0], ZONE).date;
       if (date !== lastDate) {
         dayCount += 1;
         if (dayCount > 3) break;
-      }
-      if (date !== lastDate) {
         rows.push({
-          name: date === today ? "Today" : formatDay(event[0], station.timezone),
-          meta: station.place,
+          name: date === today ? "Today" : formatDay(event[0], ZONE),
+          meta: "New York",
         });
         lastDate = date;
       }
       rows.push({
-        name: (event[1] === 1 ? "High  " : "Low   ") + formatClock(event[0], station.timezone),
-        meta: formatHeight(event[2]) + "  ·  " + station.datum,
+        name: (event[1] === 1 ? "High  " : "Low   ") + formatClock(event[0], ZONE),
+        meta: formatHeight(event[2]) + "  ·  MLLW",
       });
     }
 
     createWidget(widget.SCROLL_LIST, {
       x: 0,
       y: 68,
-      w: width,
-      h: height - 68,
+      w: screen.width,
+      h: screen.height - 68,
       item_space: 6,
       item_config: [
         {
           type_id: 1,
           item_height: 64,
-          item_bg_color: 0x12344c,
+          item_bg_color: 0x145e78,
           item_bg_radius: 14,
           text_view: [
-            { x: 16, y: 6, w: width - 48, h: 30, key: "name", color: 0xffffff, text_size: 22 },
-            { x: 16, y: 34, w: width - 48, h: 22, key: "meta", color: 0x9ec4d8, text_size: 16 },
+            { x: 16, y: 6, w: screen.width - 48, h: 30, key: "name", color: 0xffffff, text_size: 22 },
+            { x: 16, y: 34, w: screen.width - 48, h: 22, key: "meta", color: 0xd7f4ff, text_size: 16 },
           ],
           text_view_count: 2,
         },
