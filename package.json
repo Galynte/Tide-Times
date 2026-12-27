@@ -1,0 +1,18 @@
+{
+  "name": "tide-times",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline high and low tide times for Zepp OS watches",
+  "type": "module",
+  "scripts": {
+    "tides": "node scripts/build-tides.mjs",
+    "icon": "node scripts/make-icon.mjs",
+    "build": "zeus build",
+    "preview": "zeus preview"
+  },
+  "devDependencies": {
+    "@slackwater/database": "1.0.0-beta.0",
+    "@slackwater/engine": "2.0.0",
+    "@zeppos/zeus-cli": "1.10.3"
+  }
+}

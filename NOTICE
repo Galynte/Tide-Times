@@ -1,0 +1,20 @@
+Tide Times application code is licensed under the Apache License, Version 2.0.
+
+Tide predictions are generated from harmonic constants and are not for navigation.
+
+Station harmonics and metadata come from the Slackwater / Open Waters tide database
+(https://github.com/openwatersio/slackwater-database). Each station keeps its own
+license and attribution string, which the watch app shows on the Credits screen.
+
+- NOAA station harmonics are in the public domain.
+- Most other bundled stations are CC BY 4.0. Credit TICON-4:
+  Hart-Davis, M., Dettmering, D., Seitz, F. (2025), TICON-4: TIdal CONstants
+  based on GESLA-4 sea-level records, SEANOE, https://doi.org/10.17882/109129.
+- London (Sheerness) and Barcelona station harmonics are CC BY-NC 4.0 and are
+  included for personal, non-commercial use.
+- Oslo harmonics are from Kartverket / Norwegian Mapping Authority.
+- Prediction code used to build the offline tables is from @slackwater/engine,
+  MIT License, Copyright (c) 2026 Open Water Software, LLC and contributors.
+
+Location fields also draw on GeoNames (CC BY 4.0), OpenStreetMap (ODbL), and
+Marine Regions (CC BY 4.0).
