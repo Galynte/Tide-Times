@@ -18,28 +18,27 @@ The Zepp phone app is only used to install the watch app. You do not build or in
 
 GitHub Actions installs dependencies, checks the tide table, and builds both watch packages. After a Zepp login secret is saved, the same workflow also signs in to Zeus and publishes install QR codes.
 
-The build job does not need a login. The preview job needs one secret.
+The build job does not need a login. The preview job needs the Zepp login.
 
-1. On a computer with this repo, sign in once:
+From a browser:
 
-   ```sh
-   npm install
-   npx zeus login
-   ```
+1. Open this sign-in page and use the same Zepp account as the phone app:
 
-2. Encode the Zeus login file:
+   https://user.zepp.com/universalLogin/index.html#/login?project_name=zeppos_zeus_cli&platform_app=com.huami.webapp&project_redirect_uri=http%3A%2F%2Flocalhost%3A8765%2Flogin%2Fcallback
 
-   ```sh
-   base64 -w0 ~/.zepp/.zeus
-   ```
+2. After sign-in, the browser tries to open a `localhost` page and fails. Copy `apptoken`, `userid`, and `cname` from the address bar.
 
-   On macOS, use `base64 ~/.zepp/.zeus`.
+3. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add `ZEPP_APPTOKEN`, `ZEPP_USERID`, and `ZEPP_CNAME`. Do not commit those values or paste them into a chat.
 
-3. In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**. Name it `ZEUS_CONFIG` and paste the encoded value. Do not commit that value or paste it into a chat.
+From a computer that can run Zeus:
 
-4. Run the **Zepp build** workflow, or push to `main`. Open the workflow run and download `tide-times-preview`. Scan `TideTimes-BipMax.png` or `TideTimes-Bip6.png` with the Zepp app.
+1. Run `npm install` and `npx zeus login`.
+2. Encode the login file with `base64 -w0 ~/.zepp/.zeus`. On macOS, use `base64 ~/.zepp/.zeus`.
+3. Save that value as the `ZEUS_CONFIG` secret.
 
-The login token expires. If the preview job says the login was not restored, run `zeus login` again and update `ZEUS_CONFIG`.
+Then push to this branch or `main`. Open the workflow run and download `tide-times-preview`. Scan `TideTimes-BipMax.png` or `TideTimes-Bip6.png` with the Zepp app.
+
+The login token expires. If the preview job says the login was not restored, sign in again and update the secrets.
 
 Pull requests only build the packages. They do not use the login secret.
 
