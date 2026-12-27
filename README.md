@@ -71,7 +71,7 @@ A preview install is a developer build. If the app later refuses to open, run `z
 
 - The first time the app opens, it shows New York.
 - Tap the city name at the top to open the harbor list, then tap a harbor to show its tides. Opening the app again returns to that harbor.
-- The home screen shows the next tide, a filled curve of the coming highs and lows, and the following tide times. A gold bar marks the current time. Swipe the curve, or use Earlier and Later, to look back up to 12 hours or ahead. The current-time bar stays on screen.
+- The home screen shows the next tide, a filled curve of the coming highs and lows, and the following tide times. A gold bar marks the current time.
 - Times are the selected harbor's local time, including daylight saving time.
 
 Some city names use a nearby gauge. The list shows that gauge, for example `London · Sheerness` or `Lisbon · Cascais`.

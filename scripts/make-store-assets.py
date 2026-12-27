@@ -155,17 +155,13 @@ def draw_home(station, events, zones, now):
     draw.rectangle((now_x, 224, now_x + 4, 314), fill="#ffe08a")
     draw.text((now_x + 2, 322), "Now", font=font(12, True), fill="#ffe08a", anchor="mm")
 
-    draw.rounded_rectangle((12, 342, 66, 368), radius=10, fill="#145e78")
-    draw.text((39, 355), "Earlier", font=font(12), fill="white", anchor="mm")
-    draw.rounded_rectangle((WIDTH - 66, 342, WIDTH - 12, 368), radius=10, fill="#145e78")
-    draw.text((WIDTH - 39, 355), "Later", font=font(12), fill="white", anchor="mm")
-    row_y = 374
+    row_y = 350
     for event in later[1:]:
         is_high = event[1] == 1
-        draw.text((16, row_y), "High" if is_high else "Low", font=font(18), fill="#ffe08a" if is_high else "#d7f4ff")
-        draw.text((84, row_y), format_clock(event[0], station["timezone"], zones), font=font(18), fill="white")
-        draw.text((WIDTH - 16, row_y), format_height(event[2]), font=font(18), fill="#d7f4ff", anchor="ra")
-        row_y += 26
+        draw.text((16, row_y), "High" if is_high else "Low", font=font(22), fill="#ffe08a" if is_high else "#d7f4ff")
+        draw.text((90, row_y), format_clock(event[0], station["timezone"], zones), font=font(22), fill="white")
+        draw.text((WIDTH - 16, row_y), format_height(event[2]), font=font(22), fill="#d7f4ff", anchor="ra")
+        row_y += 32
     return image
 
 

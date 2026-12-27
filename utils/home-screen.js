@@ -1,4 +1,4 @@
-import { createWidget, widget, align, text_style, event, deleteWidget } from "@zos/ui";
+import { createWidget, widget, align, text_style } from "@zos/ui";
 import { push } from "@zos/router";
 import { screenSize } from "./screen";
 import {
@@ -13,31 +13,10 @@ import {
 
 const HOUR = 3600000;
 const WINDOW_MS = 16 * HOUR;
-const MAX_LOOKBACK_MS = 12 * HOUR;
-const DEFAULT_LOOKBACK_MS = 2 * HOUR;
-const STEP_MS = 2 * HOUR;
-
-const widgets = [];
-let lookbackMs = DEFAULT_LOOKBACK_MS;
-let touchX = 0;
-let activeStation = null;
-let activeEvents = null;
-let openedStationId = "";
-
-function remember(item) {
-  widgets.push(item);
-  return item;
-}
-
-function clearWidgets() {
-  for (let i = 0; i < widgets.length; i++) {
-    deleteWidget(widgets[i]);
-  }
-  widgets.length = 0;
-}
+const LOOKBACK_MS = 2 * HOUR;
 
 function label(width, y, h, size, color, text) {
-  return remember(createWidget(widget.TEXT, {
+  createWidget(widget.TEXT, {
     x: 12,
     y: y,
     w: width - 24,
@@ -48,7 +27,7 @@ function label(width, y, h, size, color, text) {
     align_v: align.CENTER_V,
     text_style: text_style.WRAP,
     text: text,
-  }));
+  });
 }
 
 function levelAt(events, at) {
@@ -62,32 +41,8 @@ function levelAt(events, at) {
   return events[events.length - 1][2];
 }
 
-function clampLookback(value) {
-  if (value < 0) return 0;
-  if (value > MAX_LOOKBACK_MS) return MAX_LOOKBACK_MS;
-  return value;
-}
-
-function watchSwipe(target) {
-  target.addEventListener(event.CLICK_DOWN, (info) => {
-    touchX = info.x;
-  });
-  target.addEventListener(event.CLICK_UP, (info) => {
-    const dx = info.x - touchX;
-    if (dx > 28) shiftChart(STEP_MS);
-    if (dx < -28) shiftChart(-STEP_MS);
-  });
-}
-
-function shiftChart(delta) {
-  const next = clampLookback(lookbackMs + delta);
-  if (next === lookbackMs) return;
-  lookbackMs = next;
-  paintHome(activeStation, activeEvents);
-}
-
 function drawCurve(events, now, chartX, chartY, chartW, chartH) {
-  const windowStart = now - lookbackMs;
+  const windowStart = now - LOOKBACK_MS;
   const windowEnd = windowStart + WINDOW_MS;
   let minH = levelAt(events, windowStart);
   let maxH = minH;
@@ -107,27 +62,26 @@ function drawCurve(events, now, chartX, chartY, chartW, chartH) {
     const level = levelAt(events, at);
     const top = chartY + 8 + Math.round(((maxH - level) / (maxH - minH)) * (chartH - 28));
     const bottom = chartY + chartH - 22;
-    const bar = remember(createWidget(widget.FILL_RECT, {
+    createWidget(widget.FILL_RECT, {
       x: chartX + 8 + i * colW,
       y: top,
       w: Math.max(3, colW - 1),
       h: Math.max(4, bottom - top),
       color: at < now ? 0x3d8eaa : 0x7ee7ff,
-    }));
-    watchSwipe(bar);
+    });
   }
 
-  let nowX = chartX + 8 + Math.round(((now - windowStart) / WINDOW_MS) * (chartW - 16));
+  let nowX = chartX + 8 + Math.round(((now - LOOKBACK_MS) / WINDOW_MS) * (chartW - 16));
   if (nowX < chartX + 4) nowX = chartX + 4;
   if (nowX > chartX + chartW - 8) nowX = chartX + chartW - 8;
-  remember(createWidget(widget.FILL_RECT, {
+  createWidget(widget.FILL_RECT, {
     x: nowX,
     y: chartY + 6,
     w: 4,
     h: chartH - 28,
     color: 0xffe08a,
-  }));
-  remember(createWidget(widget.TEXT, {
+  });
+  createWidget(widget.TEXT, {
     x: Math.max(chartX + 4, Math.min(nowX - 16, chartX + chartW - 40)),
     y: chartY + chartH - 20,
     w: 36,
@@ -136,36 +90,28 @@ function drawCurve(events, now, chartX, chartY, chartW, chartH) {
     text_size: 12,
     align_h: align.CENTER_H,
     text: "Now",
-  }));
+  });
 }
 
 export function paintHome(station, events) {
-  if (openedStationId !== station.id) {
-    lookbackMs = DEFAULT_LOOKBACK_MS;
-    openedStationId = station.id;
-  }
-  activeStation = station;
-  activeEvents = events;
-  clearWidgets();
-
   const screen = screenSize();
   const width = screen.width;
   const height = screen.height;
 
-  remember(createWidget(widget.FILL_RECT, {
+  createWidget(widget.FILL_RECT, {
     x: 0,
     y: 0,
     w: width,
     h: height,
     color: 0x0c4a60,
-  }));
+  });
 
   try {
     const now = nowMs();
     const nextEvents = upcoming(events, now, 4);
     const zone = station.timezone;
 
-    remember(createWidget(widget.BUTTON, {
+    createWidget(widget.BUTTON, {
       x: 12,
       y: 70,
       w: width - 24,
@@ -179,15 +125,15 @@ export function paintHome(station, events) {
       click_func: () => {
         push({ url: "page/places" });
       },
-    }));
+    });
     for (let row = 0; row < 5; row++) {
-      remember(createWidget(widget.FILL_RECT, {
+      createWidget(widget.FILL_RECT, {
         x: width - 34 + row,
         y: 88 + row * 2,
         w: 10 - row * 2,
         h: 2,
         color: 0x083040,
-      }));
+      });
     }
 
     if (nextEvents.length === 0) {
@@ -205,85 +151,53 @@ export function paintHome(station, events) {
     const chartH = 118;
     const chartX = 12;
     const chartW = width - 24;
-    const chart = remember(createWidget(widget.FILL_RECT, {
+    createWidget(widget.FILL_RECT, {
       x: chartX,
       y: chartY,
       w: chartW,
       h: chartH,
       radius: 16,
       color: 0x083848,
-    }));
+    });
     drawCurve(events, now, chartX, chartY, chartW, chartH);
 
-    watchSwipe(chart);
-
-    remember(createWidget(widget.BUTTON, {
-      x: 12,
-      y: chartY + chartH + 4,
-      w: 54,
-      h: 28,
-      radius: 10,
-      text: "Earlier",
-      text_size: 14,
-      color: 0xffffff,
-      normal_color: 0x145e78,
-      press_color: 0x1c7594,
-      click_func: () => {
-        shiftChart(STEP_MS);
-      },
-    }));
-    remember(createWidget(widget.BUTTON, {
-      x: width - 66,
-      y: chartY + chartH + 4,
-      w: 54,
-      h: 28,
-      radius: 10,
-      text: "Later",
-      text_size: 14,
-      color: 0xffffff,
-      normal_color: 0x145e78,
-      press_color: 0x1c7594,
-      click_func: () => {
-        shiftChart(-STEP_MS);
-      },
-    }));
-
-    let rowY = chartY + chartH + 36;
-    for (let i = 1; i < nextEvents.length && rowY + 24 < height - 6; i++) {
+    let rowY = chartY + chartH + 10;
+    const rowH = 32;
+    for (let i = 1; i < nextEvents.length && rowY + rowH < height - 6; i++) {
       const tide = nextEvents[i];
       const isHigh = tide[1] === 1;
-      remember(createWidget(widget.TEXT, {
+      createWidget(widget.TEXT, {
         x: 16,
         y: rowY,
-        w: 64,
-        h: 24,
+        w: 70,
+        h: rowH,
         color: isHigh ? 0xffe08a : 0xd7f4ff,
-        text_size: 18,
+        text_size: 22,
         align_v: align.CENTER_V,
         text: isHigh ? "High" : "Low",
-      }));
-      remember(createWidget(widget.TEXT, {
-        x: 84,
+      });
+      createWidget(widget.TEXT, {
+        x: 90,
         y: rowY,
-        w: width - 190,
-        h: 24,
+        w: width - 210,
+        h: rowH,
         color: 0xffffff,
-        text_size: 18,
+        text_size: 22,
         align_v: align.CENTER_V,
         text: formatClock(tide[0], zone),
-      }));
-      remember(createWidget(widget.TEXT, {
-        x: width - 110,
+      });
+      createWidget(widget.TEXT, {
+        x: width - 116,
         y: rowY,
-        w: 94,
-        h: 24,
+        w: 100,
+        h: rowH,
         color: 0xd7f4ff,
-        text_size: 18,
+        text_size: 22,
         align_h: align.RIGHT,
         align_v: align.CENTER_V,
         text: formatHeight(tide[2]),
-      }));
-      rowY += 24;
+      });
+      rowY += rowH;
     }
   } catch (error) {
     label(width, 140, 160, 22, 0xffffff, "Tide Times could not draw this screen.");
