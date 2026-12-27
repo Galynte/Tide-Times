@@ -1,0 +1,76 @@
+name: Zepp build
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - cursor/zepp-tide-times-0a6f
+  workflow_dispatch:
+  schedule:
+    - cron: "0 13 */5 * *"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: bash scripts/ci-build.sh
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/tide-artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tide-times-packages
+          path: ${{ runner.temp }}/tide-artifacts/*.zab
+          if-no-files-found: error
+
+  preview:
+    needs: build
+    runs-on: ubuntu-24.04
+    env:
+      ZEUS_CONFIG: ${{ secrets.ZEUS_CONFIG }}
+      ZEPP_APPTOKEN: ${{ secrets.ZEPP_APPTOKEN }}
+      ZEPP_USERID: ${{ secrets.ZEPP_USERID }}
+      ZEPP_CNAME: ${{ secrets.ZEPP_CNAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check for a Zepp login secret
+        id: login
+        run: |
+          if [ -n "$ZEUS_CONFIG" ] || { [ -n "$ZEPP_APPTOKEN" ] && [ -n "$ZEPP_USERID" ] && [ -n "$ZEPP_CNAME" ]; }; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Add the ZEUS_CONFIG secret to publish install QR codes." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publish preview QR codes
+        if: steps.login.outputs.ready == 'true'
+        run: bash scripts/ci-preview.sh
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/tide-artifacts
+      - uses: actions/upload-artifact@v4
+        if: steps.login.outputs.ready == 'true'
+        with:
+          name: tide-times-preview
+          path: |
+            ${{ runner.temp }}/tide-artifacts/*.png
+            ${{ runner.temp }}/tide-artifacts/INSTALL.txt
+          if-no-files-found: error
+      - name: Skip preview until the secret exists
+        if: steps.login.outputs.ready != 'true' && github.event_name == 'workflow_dispatch'
+        run: |
+          echo "Set the ZEUS_CONFIG repository secret, then run this workflow again."
+          exit 1
