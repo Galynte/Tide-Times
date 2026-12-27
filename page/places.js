@@ -2,6 +2,7 @@ import { createWidget, widget } from "@zos/ui";
 import { replace } from "@zos/router";
 import { STATIONS } from "../data/stations";
 import { getSelectedId, setSelectedId } from "../utils/selection";
+import { pageForStation } from "../utils/routes";
 import { screenSize } from "../utils/screen";
 
 function label(station) {
@@ -55,8 +56,9 @@ Page({
       data_array: rows,
       data_count: rows.length,
       item_click_func: (list, index) => {
-        setSelectedId(STATIONS[index].id);
-        replace({ url: "page/index" });
+        const station = STATIONS[index];
+        setSelectedId(station.id);
+        replace({ url: pageForStation(station.id) });
       },
     });
   },

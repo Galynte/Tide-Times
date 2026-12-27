@@ -1,9 +1,9 @@
 import { createWidget, widget } from "@zos/ui";
-import { getSelectedId } from "../utils/selection";
-import { loadStationEvents } from "../utils/tide-file";
-import { stationById } from "../utils/station";
+import { NY_EVENTS } from "../data/new-york";
 import { screenSize } from "../utils/screen";
 import { formatClock, formatDay, formatHeight, localParts, nowMs, upcoming } from "../utils/clock";
+
+const ZONE = "America/New_York";
 
 Page({
   build() {
@@ -16,29 +16,27 @@ Page({
       color: 0x0c4a60,
     });
 
-    const station = stationById(getSelectedId());
-    const zone = station.timezone;
     const now = nowMs();
-    const today = localParts(now, zone).date;
-    const events = upcoming(loadStationEvents(station.id), now, 20);
+    const today = localParts(now, ZONE).date;
+    const events = upcoming(NY_EVENTS, now, 20);
     const rows = [];
     let lastDate = "";
     let dayCount = 0;
     for (let i = 0; i < events.length; i++) {
       const event = events[i];
-      const date = localParts(event[0], zone).date;
+      const date = localParts(event[0], ZONE).date;
       if (date !== lastDate) {
         dayCount += 1;
         if (dayCount > 3) break;
         rows.push({
-          name: date === today ? "Today" : formatDay(event[0], zone),
-          meta: station.place,
+          name: date === today ? "Today" : formatDay(event[0], ZONE),
+          meta: "New York",
         });
         lastDate = date;
       }
       rows.push({
-        name: (event[1] === 1 ? "High  " : "Low   ") + formatClock(event[0], zone),
-        meta: formatHeight(event[2]) + "  ·  " + station.datum,
+        name: (event[1] === 1 ? "High  " : "Low   ") + formatClock(event[0], ZONE),
+        meta: formatHeight(event[2]) + "  ·  MLLW",
       });
     }
 
