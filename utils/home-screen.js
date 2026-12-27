@@ -171,7 +171,7 @@ export function paintHome(station, events) {
       w: width - 24,
       h: 46,
       radius: 16,
-      text: station.place + "  ▾",
+      text: station.place,
       text_size: 22,
       color: 0x083040,
       normal_color: 0xf4fbff,
@@ -180,6 +180,15 @@ export function paintHome(station, events) {
         push({ url: "page/places" });
       },
     }));
+    for (let row = 0; row < 5; row++) {
+      remember(createWidget(widget.FILL_RECT, {
+        x: width - 34 + row,
+        y: 88 + row * 2,
+        w: 10 - row * 2,
+        h: 2,
+        color: 0x083040,
+      }));
+    }
 
     if (nextEvents.length === 0) {
       label(width, 160, 90, 22, 0xffffff, "No later tides are stored for " + station.place + ".");

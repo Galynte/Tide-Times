@@ -111,7 +111,9 @@ def draw_home(station, events, zones, now):
     draw.text((WIDTH - 18, 20), "5:08", font=font(20), fill="white", anchor="ra")
 
     rounded(draw, (12, 70, WIDTH - 12, 116), 16, "#f4fbff")
-    draw.text((WIDTH / 2, 93), station["place"] + "  ▾", font=font(22, True), fill="#083040", anchor="mm")
+    draw.text((WIDTH / 2, 93), station["place"], font=font(22, True), fill="#083040", anchor="mm")
+    for row in range(5):
+        draw.rectangle((WIDTH - 34 + row, 88 + row * 2, WIDTH - 34 + row + 10 - row * 2, 90 + row * 2), fill="#083040")
 
     later = upcoming(events, now, 4)
     nxt = later[0]
