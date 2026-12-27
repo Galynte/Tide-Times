@@ -124,30 +124,40 @@ def draw_home(station, events, zones, now):
 
     chart = (12, 218, WIDTH - 12, 336)
     rounded(draw, chart, 16, "#083848")
-    index = 0
-    while index < len(events) and events[index][0] < now:
-        index += 1
-    window = events[max(0, index - 1) : max(0, index - 1) + 5]
-    min_h = min(event[2] for event in window)
-    max_h = max(event[2] for event in window)
+    window_start = now - 2 * 3600000
+    window_end = window_start + 16 * 3600000
+
+    def level_at(at):
+        if at <= events[0][0]:
+            return events[0][2]
+        for left, right in zip(events, events[1:]):
+            if left[0] <= at <= right[0]:
+                return curve_level(left, right, at)
+        return events[-1][2]
+
+    columns = 28
+    levels = [level_at(window_start + (window_end - window_start) * i / columns) for i in range(columns + 1)]
+    min_h = min(levels)
+    max_h = max(levels)
     pad = max(8, round((max_h - min_h) * 0.12))
     min_h -= pad
     max_h += pad
-    t0, t1 = window[0][0], window[-1][0]
-    columns = 26
     col_w = max(4, (WIDTH - 24 - 16) // columns)
     for i in range(columns):
-        at = t0 + (t1 - t0) * i / (columns - 1)
-        level = window[0][2]
-        for left, right in zip(window, window[1:]):
-            if left[0] <= at <= right[0]:
-                level = curve_level(left, right, at)
-                break
-        top = 226 + round(((max_h - level) / (max_h - min_h)) * 94)
+        at = window_start + (window_end - window_start) * i / (columns - 1)
+        level = level_at(at)
+        top = 226 + round(((max_h - level) / (max_h - min_h)) * 90)
         x = 20 + i * col_w
-        draw.rectangle((x, top, x + max(3, col_w - 1), 328), fill="#7ee7ff")
+        draw.rectangle((x, top, x + max(3, col_w - 1), 314), fill="#3d8eaa" if at < now else "#7ee7ff")
+    now_x = 20 + round(((now - window_start) / (window_end - window_start)) * (WIDTH - 40))
+    draw.rectangle((now_x, 224, now_x + 4, 314), fill="#ffe08a")
+    draw.text((now_x + 2, 322), "Now", font=font(12, True), fill="#ffe08a", anchor="mm")
 
-    row_y = 342
+    draw.rounded_rectangle((12, 342, 66, 368), radius=10, fill="#145e78")
+    draw.text((39, 355), "Earlier", font=font(12), fill="white", anchor="mm")
+    draw.rounded_rectangle((WIDTH - 66, 342, WIDTH - 12, 368), radius=10, fill="#145e78")
+    draw.text((WIDTH - 39, 355), "Later", font=font(12), fill="white", anchor="mm")
+    row_y = 374
     for event in later[1:]:
         is_high = event[1] == 1
         draw.text((16, row_y), "High" if is_high else "Low", font=font(18), fill="#ffe08a" if is_high else "#d7f4ff")

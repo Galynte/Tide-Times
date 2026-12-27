@@ -1,4 +1,4 @@
-import { createWidget, widget, align, text_style } from "@zos/ui";
+import { createWidget, widget, align, text_style, event, deleteWidget } from "@zos/ui";
 import { push } from "@zos/router";
 import { screenSize } from "./screen";
 import {
@@ -11,8 +11,33 @@ import {
   upcoming,
 } from "./clock";
 
+const HOUR = 3600000;
+const WINDOW_MS = 16 * HOUR;
+const MAX_LOOKBACK_MS = 12 * HOUR;
+const DEFAULT_LOOKBACK_MS = 2 * HOUR;
+const STEP_MS = 2 * HOUR;
+
+const widgets = [];
+let lookbackMs = DEFAULT_LOOKBACK_MS;
+let touchX = 0;
+let activeStation = null;
+let activeEvents = null;
+let openedStationId = "";
+
+function remember(item) {
+  widgets.push(item);
+  return item;
+}
+
+function clearWidgets() {
+  for (let i = 0; i < widgets.length; i++) {
+    deleteWidget(widgets[i]);
+  }
+  widgets.length = 0;
+}
+
 function label(width, y, h, size, color, text) {
-  createWidget(widget.TEXT, {
+  return remember(createWidget(widget.TEXT, {
     x: 12,
     y: y,
     w: width - 24,
@@ -23,73 +48,124 @@ function label(width, y, h, size, color, text) {
     align_v: align.CENTER_V,
     text_style: text_style.WRAP,
     text: text,
+  }));
+}
+
+function levelAt(events, at) {
+  if (events.length === 0) return 0;
+  if (at <= events[0][0]) return events[0][2];
+  for (let i = 0; i < events.length - 1; i++) {
+    if (at >= events[i][0] && at <= events[i + 1][0]) {
+      return curveLevel(events[i], events[i + 1], at);
+    }
+  }
+  return events[events.length - 1][2];
+}
+
+function clampLookback(value) {
+  if (value < 0) return 0;
+  if (value > MAX_LOOKBACK_MS) return MAX_LOOKBACK_MS;
+  return value;
+}
+
+function watchSwipe(target) {
+  target.addEventListener(event.CLICK_DOWN, (info) => {
+    touchX = info.x;
+  });
+  target.addEventListener(event.CLICK_UP, (info) => {
+    const dx = info.x - touchX;
+    if (dx > 28) shiftChart(STEP_MS);
+    if (dx < -28) shiftChart(-STEP_MS);
   });
 }
 
-function drawCurve(events, now, chartX, chartY, chartW, chartH) {
-  let index = 0;
-  while (index < events.length && events[index][0] < now) index++;
-  const startIndex = index > 0 ? index - 1 : 0;
-  const windowEvents = [];
-  for (let i = startIndex; i < events.length && windowEvents.length < 5; i++) {
-    windowEvents.push(events[i]);
-  }
-  if (windowEvents.length < 2) return;
+function shiftChart(delta) {
+  const next = clampLookback(lookbackMs + delta);
+  if (next === lookbackMs) return;
+  lookbackMs = next;
+  paintHome(activeStation, activeEvents);
+}
 
-  let minH = windowEvents[0][2];
-  let maxH = windowEvents[0][2];
-  for (let i = 1; i < windowEvents.length; i++) {
-    if (windowEvents[i][2] < minH) minH = windowEvents[i][2];
-    if (windowEvents[i][2] > maxH) maxH = windowEvents[i][2];
+function drawCurve(events, now, chartX, chartY, chartW, chartH) {
+  const windowStart = now - lookbackMs;
+  const windowEnd = windowStart + WINDOW_MS;
+  let minH = levelAt(events, windowStart);
+  let maxH = minH;
+  const columns = 28;
+  for (let i = 0; i <= columns; i++) {
+    const level = levelAt(events, windowStart + ((windowEnd - windowStart) * i) / columns);
+    if (level < minH) minH = level;
+    if (level > maxH) maxH = level;
   }
   const pad = Math.max(8, Math.round((maxH - minH) * 0.12));
   minH -= pad;
   maxH += pad;
 
-  const t0 = windowEvents[0][0];
-  const t1 = windowEvents[windowEvents.length - 1][0];
-  const columns = 26;
   const colW = Math.max(4, Math.floor((chartW - 16) / columns));
   for (let i = 0; i < columns; i++) {
-    const at = t0 + ((t1 - t0) * i) / (columns - 1);
-    let level = windowEvents[0][2];
-    for (let e = 0; e < windowEvents.length - 1; e++) {
-      if (at >= windowEvents[e][0] && at <= windowEvents[e + 1][0]) {
-        level = curveLevel(windowEvents[e], windowEvents[e + 1], at);
-        break;
-      }
-    }
-    const top = chartY + 8 + Math.round(((maxH - level) / (maxH - minH)) * (chartH - 24));
-    const bottom = chartY + chartH - 8;
-    createWidget(widget.FILL_RECT, {
+    const at = windowStart + ((windowEnd - windowStart) * i) / (columns - 1);
+    const level = levelAt(events, at);
+    const top = chartY + 8 + Math.round(((maxH - level) / (maxH - minH)) * (chartH - 28));
+    const bottom = chartY + chartH - 22;
+    const bar = remember(createWidget(widget.FILL_RECT, {
       x: chartX + 8 + i * colW,
       y: top,
       w: Math.max(3, colW - 1),
       h: Math.max(4, bottom - top),
-      color: 0x7ee7ff,
-    });
+      color: at < now ? 0x3d8eaa : 0x7ee7ff,
+    }));
+    watchSwipe(bar);
   }
+
+  let nowX = chartX + 8 + Math.round(((now - windowStart) / WINDOW_MS) * (chartW - 16));
+  if (nowX < chartX + 4) nowX = chartX + 4;
+  if (nowX > chartX + chartW - 8) nowX = chartX + chartW - 8;
+  remember(createWidget(widget.FILL_RECT, {
+    x: nowX,
+    y: chartY + 6,
+    w: 4,
+    h: chartH - 28,
+    color: 0xffe08a,
+  }));
+  remember(createWidget(widget.TEXT, {
+    x: Math.max(chartX + 4, Math.min(nowX - 16, chartX + chartW - 40)),
+    y: chartY + chartH - 20,
+    w: 36,
+    h: 16,
+    color: 0xffe08a,
+    text_size: 12,
+    align_h: align.CENTER_H,
+    text: "Now",
+  }));
 }
 
 export function paintHome(station, events) {
+  if (openedStationId !== station.id) {
+    lookbackMs = DEFAULT_LOOKBACK_MS;
+    openedStationId = station.id;
+  }
+  activeStation = station;
+  activeEvents = events;
+  clearWidgets();
+
   const screen = screenSize();
   const width = screen.width;
   const height = screen.height;
 
-  createWidget(widget.FILL_RECT, {
+  remember(createWidget(widget.FILL_RECT, {
     x: 0,
     y: 0,
     w: width,
     h: height,
     color: 0x0c4a60,
-  });
+  }));
 
   try {
     const now = nowMs();
     const nextEvents = upcoming(events, now, 4);
     const zone = station.timezone;
 
-    createWidget(widget.BUTTON, {
+    remember(createWidget(widget.BUTTON, {
       x: 12,
       y: 70,
       w: width - 24,
@@ -103,7 +179,7 @@ export function paintHome(station, events) {
       click_func: () => {
         push({ url: "page/places" });
       },
-    });
+    }));
 
     if (nextEvents.length === 0) {
       label(width, 160, 90, 22, 0xffffff, "No later tides are stored for " + station.place + ".");
@@ -120,52 +196,85 @@ export function paintHome(station, events) {
     const chartH = 118;
     const chartX = 12;
     const chartW = width - 24;
-    createWidget(widget.FILL_RECT, {
+    const chart = remember(createWidget(widget.FILL_RECT, {
       x: chartX,
       y: chartY,
       w: chartW,
       h: chartH,
       radius: 16,
       color: 0x083848,
-    });
+    }));
     drawCurve(events, now, chartX, chartY, chartW, chartH);
 
-    let rowY = chartY + chartH + 6;
-    for (let i = 1; i < nextEvents.length && rowY + 26 < height - 8; i++) {
-      const event = nextEvents[i];
-      const isHigh = event[1] === 1;
-      createWidget(widget.TEXT, {
+    watchSwipe(chart);
+
+    remember(createWidget(widget.BUTTON, {
+      x: 12,
+      y: chartY + chartH + 4,
+      w: 54,
+      h: 28,
+      radius: 10,
+      text: "Earlier",
+      text_size: 14,
+      color: 0xffffff,
+      normal_color: 0x145e78,
+      press_color: 0x1c7594,
+      click_func: () => {
+        shiftChart(STEP_MS);
+      },
+    }));
+    remember(createWidget(widget.BUTTON, {
+      x: width - 66,
+      y: chartY + chartH + 4,
+      w: 54,
+      h: 28,
+      radius: 10,
+      text: "Later",
+      text_size: 14,
+      color: 0xffffff,
+      normal_color: 0x145e78,
+      press_color: 0x1c7594,
+      click_func: () => {
+        shiftChart(-STEP_MS);
+      },
+    }));
+
+    let rowY = chartY + chartH + 36;
+    for (let i = 1; i < nextEvents.length && rowY + 24 < height - 6; i++) {
+      const tide = nextEvents[i];
+      const isHigh = tide[1] === 1;
+      remember(createWidget(widget.TEXT, {
         x: 16,
         y: rowY,
         w: 64,
-        h: 26,
+        h: 24,
         color: isHigh ? 0xffe08a : 0xd7f4ff,
         text_size: 18,
         align_v: align.CENTER_V,
         text: isHigh ? "High" : "Low",
-      });
-      createWidget(widget.TEXT, {
+      }));
+      remember(createWidget(widget.TEXT, {
         x: 84,
         y: rowY,
         w: width - 190,
-        h: 26,
+        h: 24,
         color: 0xffffff,
         text_size: 18,
         align_v: align.CENTER_V,
-        text: formatClock(event[0], zone),
-      });
-      createWidget(widget.TEXT, {
+        text: formatClock(tide[0], zone),
+      }));
+      remember(createWidget(widget.TEXT, {
         x: width - 110,
         y: rowY,
         w: 94,
-        h: 26,
+        h: 24,
         color: 0xd7f4ff,
         text_size: 18,
         align_h: align.RIGHT,
         align_v: align.CENTER_V,
-        text: formatHeight(event[2]),
-      });
-      rowY += 26;
+        text: formatHeight(tide[2]),
+      }));
+      rowY += 24;
     }
   } catch (error) {
     label(width, 140, 160, 22, 0xffffff, "Tide Times could not draw this screen.");

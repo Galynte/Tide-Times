@@ -1,7 +1,7 @@
 # Tide Times store listing
 
 App id: `1144660`
-Version: `1.0.7`
+Version: `1.0.8`
 Package: upload the Bip Max `.zab` from the `tide-times-store` artifact. A second package for Bip 6 is in the same artifact.
 
 ## Name
@@ -16,7 +16,7 @@ Offline high and low tide times for harbors around the world.
 
 Tide Times shows the next high and low tides on your watch. It works without a phone connection after it is installed.
 
-Choose a harbor from the list. The home screen shows the next tide, the time until it arrives, the tide height, and a curve of the coming highs and lows. Tide Times remembers the harbor you chose and opens it again the next time.
+Choose a harbor from the list. The home screen shows the next tide, the time until it arrives, the tide height, and a curve of the coming highs and lows. A gold bar marks the current time. Swipe the curve, or use Earlier and Later, to look back up to 12 hours or ahead, while the current-time bar stays on screen. Tide Times remembers the harbor you chose and opens it again the next time.
 
 The first launch opens on New York. Times are the local time of the selected harbor, including daylight saving time.
 
