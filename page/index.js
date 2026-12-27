@@ -26,12 +26,23 @@ Page({
 
   build() {
     updateStatusBarTitle("Tide Times");
-    this.draw();
     try {
+      this.draw();
       time.onPerMinute(() => {
         this.draw();
       });
-    } catch (error) {}
+    } catch (error) {
+      createWidget(widget.TEXT, {
+        x: 16,
+        y: 80,
+        w: width - 32,
+        h: 220,
+        color: 0xffffff,
+        text_size: 20,
+        text_style: text_style.WRAP,
+        text: "Tide Times could not start. " + (error && error.message ? error.message : "Unknown error"),
+      });
+    }
   },
 
   draw() {
@@ -63,7 +74,7 @@ Page({
       w: width - pad * 2,
       h: 52,
       radius: 16,
-      text: stationLabel(station),
+      text: stationLabel(station) + "  ▾",
       text_size: 22,
       color: 0xffffff,
       normal_color: 0x12344c,

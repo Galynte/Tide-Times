@@ -1,7 +1,28 @@
-import { LocalStorage } from "@zos/storage";
+import { readFileSync, writeFileSync } from "@zos/fs";
 import { STATIONS, ZONES, VALID_FROM, VALID_TO } from "../data/stations";
 
-const storage = new LocalStorage();
+const SETTINGS_PATH = "tide-settings.json";
+
+function readSettings() {
+  try {
+    const text = readFileSync({
+      path: SETTINGS_PATH,
+      options: { encoding: "utf8" },
+    });
+    if (typeof text === "string" && text) return JSON.parse(text);
+  } catch (error) {}
+  return {};
+}
+
+function writeSettings(settings) {
+  try {
+    writeFileSync({
+      path: SETTINGS_PATH,
+      data: JSON.stringify(settings),
+      options: { encoding: "utf8" },
+    });
+  } catch (error) {}
+}
 
 export function stations() {
   return STATIONS;
@@ -15,22 +36,25 @@ export function stationById(id) {
 }
 
 export function selectedStation() {
-  const id = storage.getItem("stationId", STATIONS[0].id);
-  return stationById(id);
+  const settings = readSettings();
+  return stationById(settings.stationId || STATIONS[0].id);
 }
 
 export function setSelectedStation(id) {
-  storage.setItem("stationId", id);
+  const settings = readSettings();
+  settings.stationId = id;
+  writeSettings(settings);
 }
 
 export function units() {
-  return storage.getItem("units", "m") === "ft" ? "ft" : "m";
+  return readSettings().units === "ft" ? "ft" : "m";
 }
 
 export function toggleUnits() {
-  const next = units() === "m" ? "ft" : "m";
-  storage.setItem("units", next);
-  return next;
+  const settings = readSettings();
+  settings.units = units() === "m" ? "ft" : "m";
+  writeSettings(settings);
+  return settings.units;
 }
 
 export function stationLabel(station) {

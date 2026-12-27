@@ -8,6 +8,22 @@ const { width, height } = getDeviceInfo();
 Page({
   build() {
     updateStatusBarTitle("Places");
+    try {
+      this.draw();
+    } catch (error) {
+      createWidget(widget.TEXT, {
+        x: 16,
+        y: 80,
+        w: width - 32,
+        h: 160,
+        color: 0xffffff,
+        text_size: 20,
+        text: "Could not open the city list.",
+      });
+    }
+  },
+
+  draw() {
     const current = selectedStation();
     const rows = stations().map((station) => {
       return {

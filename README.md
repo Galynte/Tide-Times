@@ -69,7 +69,8 @@ A preview install is a developer build. If the app later refuses to open, run `z
 
 ## Use
 
-- **Places** lists common harbors around the world.
+- The app opens on New York.
+- Tap the city name at the top, or **Places**, to choose another harbor.
 - The home screen shows the next tide, the countdown, and the following tides.
 - **3 days** lists the next three days of highs and lows.
 - **Feet** / **Meters** switches the height units.
