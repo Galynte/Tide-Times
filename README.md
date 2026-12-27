@@ -70,9 +70,9 @@ A preview install is a developer build. If the app later refuses to open, run `z
 ## Use
 
 - The app opens on New York.
-- Tap the city name at the top to open the harbor list.
-- The home screen shows the next New York tide, a filled curve of the coming highs and lows, and the following tide times.
-- Times are New York local time, including daylight saving time. Version 1.0.3 shows New York on the home screen.
+- Tap the city name at the top to open the harbor list, then tap a harbor to show its tides.
+- The home screen shows the next tide, a filled curve of the coming highs and lows, and the following tide times.
+- Times are the selected harbor's local time, including daylight saving time.
 
 Some city names use a nearby gauge. The list shows that gauge, for example `London · Sheerness` or `Lisbon · Cascais`.
 

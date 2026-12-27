@@ -1,8 +1,8 @@
 import { createWidget, widget, align, text_style } from "@zos/ui";
 import { push } from "@zos/router";
-import { NY_EVENTS } from "../data/new-york";
-import { STATIONS } from "../data/stations";
 import { getSelectedId } from "../utils/selection";
+import { loadStationEvents } from "../utils/tide-file";
+import { stationById, stationButtonLabel } from "../utils/station";
 import { screenSize } from "../utils/screen";
 import {
   curveLevel,
@@ -13,15 +13,6 @@ import {
   nowMs,
   upcoming,
 } from "../utils/clock";
-
-const ZONE = "America/New_York";
-
-function stationName(id) {
-  for (let i = 0; i < STATIONS.length; i++) {
-    if (STATIONS[i].id === id) return STATIONS[i].place;
-  }
-  return "New York";
-}
 
 Page({
   build() {
@@ -61,10 +52,11 @@ Page({
   },
 
   drawHome() {
-    const selected = getSelectedId();
-    const showingOther = selected !== "noaa/8518750";
+    const station = stationById(getSelectedId());
+    const events = loadStationEvents(station.id);
     const now = nowMs();
-    const nextEvents = upcoming(NY_EVENTS, now, 4);
+    const nextEvents = upcoming(events, now, 4);
+    const zone = station.timezone;
 
     createWidget(widget.BUTTON, {
       x: 12,
@@ -72,7 +64,7 @@ Page({
       w: this.width - 24,
       h: 46,
       radius: 16,
-      text: (showingOther ? stationName(selected) : "New York") + "  ▾",
+      text: station.place + "  ▾",
       text_size: 22,
       color: 0x083040,
       normal_color: 0xf4fbff,
@@ -82,23 +74,18 @@ Page({
       },
     });
 
-    if (showingOther) {
-      this.label(120, 28, 15, 0xffe08a, "Showing New York tides in this build");
-    }
-
     if (nextEvents.length === 0) {
-      this.label(180, 80, 22, 0xffffff, "No later New York tides are stored.");
+      this.label(160, 90, 22, 0xffffff, "No tide data is stored for " + stationButtonLabel(station) + ".");
       return;
     }
 
     const next = nextEvents[0];
     const high = next[1] === 1;
-    const headY = showingOther ? 150 : 124;
-    this.label(headY, 26, 18, high ? 0xffe08a : 0xd7f4ff, (high ? "NEXT HIGH  " : "NEXT LOW  ") + formatClock(next[0], ZONE));
-    this.label(headY + 28, 38, 28, 0xffffff, formatUntil(next[0], now));
-    this.label(headY + 66, 22, 16, 0xd7f4ff, formatHeight(next[2]) + "   " + formatDay(next[0], ZONE));
+    this.label(124, 26, 18, high ? 0xffe08a : 0xd7f4ff, (high ? "NEXT HIGH  " : "NEXT LOW  ") + formatClock(next[0], zone));
+    this.label(152, 38, 28, 0xffffff, formatUntil(next[0], now));
+    this.label(190, 22, 16, 0xd7f4ff, formatHeight(next[2]) + "   " + formatDay(next[0], zone) + "   " + station.datum);
 
-    const chartY = headY + 94;
+    const chartY = 218;
     const chartH = 118;
     const chartX = 12;
     const chartW = this.width - 24;
@@ -110,7 +97,7 @@ Page({
       radius: 16,
       color: 0x083848,
     });
-    this.drawCurve(NY_EVENTS, now, chartX, chartY, chartW, chartH);
+    this.drawCurve(events, now, chartX, chartY, chartW, chartH);
 
     let rowY = chartY + chartH + 6;
     for (let i = 1; i < nextEvents.length && rowY + 26 < this.height - 8; i++) {
@@ -134,7 +121,7 @@ Page({
         color: 0xffffff,
         text_size: 18,
         align_v: align.CENTER_V,
-        text: formatClock(event[0], ZONE),
+        text: formatClock(event[0], zone),
       });
       createWidget(widget.TEXT, {
         x: this.width - 110,

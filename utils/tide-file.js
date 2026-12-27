@@ -1,4 +1,5 @@
 import { closeSync, openAssetsSync, readSync, statAssetsSync, O_RDONLY } from "@zos/fs";
+import { NY_EVENTS } from "../data/new-york.js";
 
 function assetName(stationId) {
   return "tides/" + stationId.replace("/", "_") + ".json";
@@ -14,17 +15,28 @@ function bytesToString(buffer, length) {
 }
 
 export function loadStationEvents(stationId) {
-  const path = assetName(stationId);
-  const stat = statAssetsSync({ path });
-  if (!stat || !stat.size) return [];
+  try {
+    const path = assetName(stationId);
+    const stat = statAssetsSync({ path });
+    if (!stat || !stat.size) {
+      return stationId === "noaa/8518750" ? NY_EVENTS : [];
+    }
 
-  const fd = openAssetsSync({ path, flag: O_RDONLY });
-  if (fd < 0) return [];
+    const fd = openAssetsSync({ path, flag: O_RDONLY });
+    if (fd < 0) {
+      return stationId === "noaa/8518750" ? NY_EVENTS : [];
+    }
 
-  const buffer = new ArrayBuffer(stat.size);
-  const read = readSync({ fd, buffer });
-  closeSync({ fd });
-  if (!read) return [];
+    const buffer = new ArrayBuffer(stat.size);
+    const read = readSync({ fd, buffer });
+    closeSync({ fd });
+    if (!read) {
+      return stationId === "noaa/8518750" ? NY_EVENTS : [];
+    }
 
-  return JSON.parse(bytesToString(buffer, read));
+    const events = JSON.parse(bytesToString(buffer, read));
+    if (events && events.length) return events;
+  } catch (error) {}
+
+  return stationId === "noaa/8518750" ? NY_EVENTS : [];
 }
