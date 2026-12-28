@@ -5,8 +5,8 @@
     "appName": "Tide Times",
     "appType": "app",
     "version": {
-      "code": 14,
-      "name": "1.1.1"
+      "code": 15,
+      "name": "1.1.2"
     },
     "icon": "icon.png",
     "vender": "Matthew",
