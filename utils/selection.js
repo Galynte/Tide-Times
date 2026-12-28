@@ -1,5 +1,5 @@
 import { localStorage } from "@zos/storage";
-import { STATIONS } from "../data/stations.js";
+import { CATALOG } from "../data/catalog.js";
 
 const KEY = "stationId";
 const DEFAULT_ID = "noaa/8518750";
@@ -8,8 +8,8 @@ let selectedId = DEFAULT_ID;
 let loaded = false;
 
 function isKnownStation(id) {
-  for (let i = 0; i < STATIONS.length; i++) {
-    if (STATIONS[i].id === id) return true;
+  for (let i = 0; i < CATALOG.length; i++) {
+    if (CATALOG[i].id === id) return true;
   }
   return false;
 }

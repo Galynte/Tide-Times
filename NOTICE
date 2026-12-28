@@ -1,5 +1,7 @@
 Tide Times application code is licensed under the Apache License, Version 2.0.
 
+The watch calculates tides with @slackwater/engine and @openwaters/almanac, both MIT licensed. `vendor/tide-engine.js` is a bundled build of those libraries.
+
 Tide predictions are generated from harmonic constants and are not for navigation.
 
 Station harmonics and metadata come from the Slackwater / Open Waters tide database

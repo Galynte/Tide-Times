@@ -13,9 +13,11 @@
     "ci:preview": "bash scripts/ci-preview.sh"
   },
   "devDependencies": {
+    "@openwaters/almanac": "^0.16.1",
     "@slackwater/database": "1.0.0-beta.0",
     "@slackwater/engine": "2.0.0",
     "@zeppos/zeus-cli": "1.10.3",
+    "esbuild": "^0.28.2",
     "qrcode": "1.5.4"
   }
 }

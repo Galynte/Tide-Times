@@ -1,10 +1,14 @@
-import { STATIONS } from "../data/stations.js";
+import { CATALOG } from "../data/catalog.js";
+
+export function stations() {
+  return CATALOG;
+}
 
 export function stationById(id) {
-  for (let i = 0; i < STATIONS.length; i++) {
-    if (STATIONS[i].id === id) return STATIONS[i];
+  for (let i = 0; i < CATALOG.length; i++) {
+    if (CATALOG[i].id === id) return CATALOG[i];
   }
-  return STATIONS[0];
+  return CATALOG[0];
 }
 
 export function stationButtonLabel(station) {

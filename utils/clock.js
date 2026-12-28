@@ -1,4 +1,4 @@
-import { ZONES } from "../data/stations.js";
+import { ZONES } from "../data/catalog.js";
 
 function pad(value) {
   return value < 10 ? "0" + value : "" + value;
