@@ -27,6 +27,12 @@ function unique(values) {
   return out;
 }
 
+function byName(a, b) {
+  const x = a.toLowerCase();
+  const y = b.toLowerCase();
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
 function matching(test) {
   const out = [];
   for (let i = 0; i < MENU.length; i++) {
@@ -64,7 +70,7 @@ function levelRows() {
   }
 
   const inCountry = matching((s) => s.continent === path[0] && s.country === path[1]);
-  const states = unique(inCountry.map((s) => s.area));
+  const states = unique(inCountry.map((s) => s.area)).sort(byName);
   if (path.length === 2 && states.length > 0) {
     for (let i = 0; i < states.length; i++) {
       const state = states[i];
@@ -75,6 +81,7 @@ function levelRows() {
 
   const current = getSelectedId();
   const cities = path.length === 3 ? matching((s) => s.continent === path[0] && s.country === path[1] && s.area === path[2]) : inCountry;
+  cities.sort((a, b) => byName(a.place, b.place));
   for (let i = 0; i < cities.length; i++) {
     const station = cities[i];
     const gauge = station.gauge && station.gauge !== station.place ? station.gauge : "";
