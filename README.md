@@ -91,7 +91,7 @@ npm run tides
 npx zeus build -t "Amazfit Bip Max"
 ```
 
-The `.zab` file is written to `dist/`. Store publishing needs an app id from the Zepp developer console. The id in `app.json` is enough for a personal preview install.
+The `.zab` file is written to `dist/`. The store app id is `1144660`. Store screenshots, the store icon, and the listing text are in `store/`. Run `python3 scripts/make-store-assets.py` to rebuild those images.
 
 ## Data
 
