@@ -1,7 +1,7 @@
 # Tide Times store listing
 
 App id: `1144660`
-Version: `1.1.2`
+Version: `1.1.3`
 Package: upload the Bip Max `.zab` from the `tide-times-store` artifact. A second package for Bip 6 is in the same artifact.
 
 ## Name

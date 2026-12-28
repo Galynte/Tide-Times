@@ -4,11 +4,17 @@ export function stations() {
   return CATALOG;
 }
 
-export function stationById(id) {
+const DEFAULT_ID = "noaa/8518750";
+
+function findStation(id) {
   for (let i = 0; i < CATALOG.length; i++) {
     if (CATALOG[i].id === id) return CATALOG[i];
   }
-  return CATALOG[0];
+  return null;
+}
+
+export function stationById(id) {
+  return findStation(id) || findStation(DEFAULT_ID) || CATALOG[0];
 }
 
 export function stationButtonLabel(station) {
