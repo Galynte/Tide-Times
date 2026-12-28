@@ -1,10 +1,21 @@
 import { createWidget, widget, deleteWidget, align, text_style } from "@zos/ui";
 import { replace } from "@zos/router";
-import { MENU } from "../data/menu";
+import { MENU as MENU_TEXT } from "../data/menu";
 import { getSelectedId, setSelectedId } from "../utils/selection";
 import { screenSize } from "../utils/screen";
 
+let MENU = [];
 const widgets = [];
+
+function loadMenu() {
+  const lines = MENU_TEXT.split("\n");
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const f = lines[i].split("|");
+    out.push({ id: f[0], place: f[1], gauge: f[2], area: f[3], continent: f[4], country: f[5], datum: f[6] });
+  }
+  return out;
+}
 // Menu path: [] at the region list, then continent, country, and for the US the state.
 let path = [];
 
@@ -31,6 +42,7 @@ function placesLabel(count) {
 function levelRows() {
   const rows = [];
   if (path.length === 0) {
+    rows.push({ name: "Back", meta: "Tide screen", kind: "home" });
     const regions = unique(MENU.map((s) => s.continent));
     for (let i = 0; i < regions.length; i++) {
       const region = regions[i];
@@ -87,6 +99,7 @@ function draw() {
   widgets.push(createWidget(widget.FILL_RECT, { x: 0, y: 0, w: screen.width, h: screen.height, color: 0x0c4a60 }));
 
   try {
+    if (MENU.length === 0) throw new Error("No cities were found.");
     const rows = levelRows();
     widgets.push(createWidget(widget.SCROLL_LIST, {
       x: 0,
@@ -108,17 +121,18 @@ function draw() {
         },
       ],
       item_config_count: 1,
-      data_array: rows,
+      data_array: rows.map((row) => ({ name: row.name, meta: row.meta })),
       data_count: rows.length,
       item_click_func: (list, index) => {
         const row = rows[index];
         if (!row) return;
-        if (row.kind === "back") {
+        if (row.kind === "home") {
+          replace({ url: "page/index" });
+        } else if (row.kind === "back") {
           path = path.slice(0, path.length - 1);
           draw();
         } else if (row.kind === "city") {
           setSelectedId(row.value);
-          path = [];
           replace({ url: "page/index" });
         } else {
           path = path.concat([row.value]);
@@ -138,12 +152,38 @@ function draw() {
       text_style: text_style.WRAP,
       text: "Could not open the city list. " + (error && error.message ? error.message : ""),
     }));
+    widgets.push(createWidget(widget.BUTTON, {
+      x: 40,
+      y: 350,
+      w: screen.width - 80,
+      h: 50,
+      radius: 16,
+      text: "Back",
+      text_size: 22,
+      color: 0x083040,
+      normal_color: 0xf4fbff,
+      press_color: 0xd5eef6,
+      click_func: () => {
+        replace({ url: "page/index" });
+      },
+    }));
   }
 }
 
 Page({
   build() {
     path = [];
+    widgets.length = 0;
+    try {
+      MENU = loadMenu();
+    } catch (error) {
+      MENU = [];
+    }
     draw();
+  },
+
+  onDestroy() {
+    widgets.length = 0;
+    MENU = [];
   },
 });

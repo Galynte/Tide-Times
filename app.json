@@ -5,8 +5,8 @@
     "appName": "Tide Times",
     "appType": "app",
     "version": {
-      "code": 16,
-      "name": "1.1.3"
+      "code": 17,
+      "name": "1.1.4"
     },
     "icon": "icon.png",
     "vender": "Matthew",
@@ -31,9 +31,7 @@
         "page": {
           "pages": [
             "page/index",
-            "page/places",
-            "page/schedule",
-            "page/credits"
+            "page/places"
           ]
         }
       },
@@ -53,9 +51,7 @@
         "page": {
           "pages": [
             "page/index",
-            "page/places",
-            "page/schedule",
-            "page/credits"
+            "page/places"
           ]
         }
       },

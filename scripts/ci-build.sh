@@ -4,6 +4,7 @@ set -euo pipefail
 out="${ARTIFACT_DIR:-artifacts}"
 mkdir -p "$out"
 node scripts/check-display.mjs
+node scripts/check-watch-tides.mjs
 
 build_one() {
   local device="$1"

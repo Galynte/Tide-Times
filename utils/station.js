@@ -1,25 +1,30 @@
-import { CATALOG } from "../data/catalog.js";
+import { STATIONS, ZONES } from "../data/catalog.js";
 
-export function stations() {
-  return CATALOG;
-}
+export const DEFAULT_ID = "noaa/8518750";
 
-const DEFAULT_ID = "noaa/8518750";
-
-function findStation(id) {
-  for (let i = 0; i < CATALOG.length; i++) {
-    if (CATALOG[i].id === id) return CATALOG[i];
+function findRow(id) {
+  if (typeof id !== "string" || !id) return null;
+  const key = id + "|";
+  let start = 0;
+  if (STATIONS.indexOf(key) !== 0) {
+    start = STATIONS.indexOf("\n" + key);
+    if (start < 0) return null;
+    start += 1;
   }
-  return null;
+  let end = STATIONS.indexOf("\n", start);
+  if (end < 0) end = STATIONS.length;
+  return STATIONS.substring(start, end);
 }
 
 export function stationById(id) {
-  return findStation(id) || findStation(DEFAULT_ID) || CATALOG[0];
-}
-
-export function stationButtonLabel(station) {
-  if (station.gauge && station.gauge !== station.place) {
-    return station.place + " · " + station.gauge;
-  }
-  return station.place;
+  const row = findRow(id) || findRow(DEFAULT_ID);
+  const parts = row.split("|");
+  return {
+    id: parts[0],
+    place: parts[1],
+    zone: ZONES[Number(parts[2])],
+    datum: parts[3],
+    offset: Number(parts[4]),
+    harmonics: parts[5],
+  };
 }
