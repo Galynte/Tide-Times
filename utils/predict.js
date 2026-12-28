@@ -1,3 +1,4 @@
+import "./polyfill.js";
 import { useStation } from "../vendor/tide-engine.js";
 
 const HOUR = 3600000;
