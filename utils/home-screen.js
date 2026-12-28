@@ -1,5 +1,5 @@
 import { createWidget, widget, align, text_style } from "@zos/ui";
-import { push } from "@zos/router";
+import { replace } from "@zos/router";
 import { screenSize } from "./screen";
 import {
   curveLevel,
@@ -109,7 +109,7 @@ export function paintHome(station, events) {
   try {
     const now = nowMs();
     const nextEvents = upcoming(events, now, 4);
-    const zone = station.timezone;
+    const zone = station.zone;
 
     createWidget(widget.BUTTON, {
       x: 12,
@@ -123,7 +123,7 @@ export function paintHome(station, events) {
       normal_color: 0xf4fbff,
       press_color: 0xd5eef6,
       click_func: () => {
-        push({ url: "page/places" });
+        replace({ url: "page/places" });
       },
     });
     for (let row = 0; row < 5; row++) {

@@ -1,7 +1,7 @@
 # Tide Times store listing
 
 App id: `1144660`
-Version: `1.0.11`
+Version: `1.1.5`
 Package: upload the Bip Max `.zab` from the `tide-times-store` artifact. A second package for Bip 6 is in the same artifact.
 
 ## Name
@@ -20,7 +20,9 @@ Choose a harbor from the list. The home screen shows the next tide, the time unt
 
 The first launch opens on New York. Times are the local time of the selected harbor, including daylight saving time.
 
-Harbors include New York, Boston, Miami, Seattle, San Francisco, London, Tokyo, Sydney, and other ports. Some city names use a nearby tide gauge, such as London at Sheerness.
+Choose a place by region, country, and, in the United States, state. The United States list includes coastal and bay cities in every coastal state, such as Portland, Providence, Philadelphia, Baltimore, Annapolis, Norfolk, Charleston, Savannah, Key West, Tampa, New Orleans, Galveston, San Diego, Monterey, Astoria, Seattle, Juneau, and Honolulu. Other countries include London, Tokyo, Sydney, and more. Some city names use a nearby tide gauge.
+
+The watch calculates the tide times itself, so they do not run out after a set year.
 
 Tide times are astronomical predictions for planning. Weather, rivers, and storm surge can change the real water level. Do not use these times for navigation.
 

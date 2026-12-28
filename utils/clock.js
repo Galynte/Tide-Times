@@ -1,5 +1,3 @@
-import { ZONES } from "../data/stations.js";
-
 function pad(value) {
   return value < 10 ? "0" + value : "" + value;
 }
@@ -10,11 +8,23 @@ export function nowMs() {
   return now * 1000;
 }
 
+let parsedZone = null;
+let parsedRows = [];
+
+// `timeZone` is a packed table from data/catalog.js: "minutes:offset,...".
 export function zoneOffset(timeZone, ms) {
-  const rows = ZONES[timeZone] || [];
+  if (timeZone !== parsedZone) {
+    const cells = timeZone ? timeZone.split(",") : [];
+    parsedRows = [];
+    for (let i = 0; i < cells.length; i++) {
+      const cut = cells[i].indexOf(":");
+      parsedRows.push([Number(cells[i].substring(0, cut)) * 60000, Number(cells[i].substring(cut + 1))]);
+    }
+    parsedZone = timeZone;
+  }
   let offset = 0;
-  for (let i = 0; i < rows.length; i++) {
-    if (rows[i][0] <= ms) offset = rows[i][1];
+  for (let i = 0; i < parsedRows.length; i++) {
+    if (parsedRows[i][0] <= ms) offset = parsedRows[i][1];
     else break;
   }
   return offset;

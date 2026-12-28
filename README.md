@@ -2,7 +2,7 @@
 
 Offline high and low tide times for Zepp OS watches. The app is built for the **Amazfit Bip Max**. It also builds for the **Amazfit Bip 6**.
 
-After the app is on the watch, it shows tide times with no phone connection and no separate phone app. The Bip Max has no Wi-Fi, and Zepp OS watch apps cannot download data by themselves, so the tide table is stored in the app. The table covers 1 Dec 2026 through 31 Jan 2028, in each station's local time.
+After the app is on the watch, it shows tide times with no phone connection and no separate phone app. The Bip Max has no Wi-Fi, and Zepp OS watch apps cannot download data by themselves, so the app stores harmonic constants and calculates tides on the watch.
 
 These are astronomical predictions for planning. They are not for navigation.
 
@@ -70,7 +70,8 @@ A preview install is a developer build. If the app later refuses to open, run `z
 ## Use
 
 - The first time the app opens, it shows New York.
-- Tap the city name at the top to open the harbor list, then tap a harbor to show its tides. Opening the app again returns to that harbor.
+- Tap the city name at the top to choose a place: region, then country, then state for the United States, then city. Opening the app again returns to that city.
+- The watch calculates tides from stored harmonic constants, so the tide times do not expire in 2028. The United States list covers coastal and bay cities in every coastal state.
 - The home screen shows the next tide, a filled curve of the coming highs and lows, and the following tide times. A gold bar marks the current time.
 - Times are the selected harbor's local time, including daylight saving time.
 
@@ -85,6 +86,8 @@ npm run tides
 
 `npm run tides` rebuilds the offline table from public harmonic constants and checks New York times against NOAA.
 
+The watch app itself no longer uses that table. `npm run catalog` rebuilds `data/catalog.js`, the harmonic constants the watch uses to calculate tides.
+
 ## Build a package
 
 ```sh
@@ -95,4 +98,4 @@ The `.zab` file is written to `dist/`. The store app id is `1144660`. Store scre
 
 ## Data
 
-Tide harmonics come from NOAA, Kartverket, and the Slackwater / Open Waters database, including TICON-4. Each station's credit is on the watch Credits screen. See `NOTICE`.
+Tide harmonics come from NOAA, Kartverket, and the Slackwater / Open Waters database, including TICON-4. See `NOTICE` for credits.
