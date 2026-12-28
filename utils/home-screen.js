@@ -11,6 +11,10 @@ import {
   upcoming,
 } from "./clock";
 
+const HOUR = 3600000;
+const WINDOW_MS = 16 * HOUR;
+const LOOKBACK_MS = 2 * HOUR;
+
 function label(width, y, h, size, color, text) {
   createWidget(widget.TEXT, {
     x: 12,
@@ -26,49 +30,67 @@ function label(width, y, h, size, color, text) {
   });
 }
 
-function drawCurve(events, now, chartX, chartY, chartW, chartH) {
-  let index = 0;
-  while (index < events.length && events[index][0] < now) index++;
-  const startIndex = index > 0 ? index - 1 : 0;
-  const windowEvents = [];
-  for (let i = startIndex; i < events.length && windowEvents.length < 5; i++) {
-    windowEvents.push(events[i]);
+function levelAt(events, at) {
+  if (events.length === 0) return 0;
+  if (at <= events[0][0]) return events[0][2];
+  for (let i = 0; i < events.length - 1; i++) {
+    if (at >= events[i][0] && at <= events[i + 1][0]) {
+      return curveLevel(events[i], events[i + 1], at);
+    }
   }
-  if (windowEvents.length < 2) return;
+  return events[events.length - 1][2];
+}
 
-  let minH = windowEvents[0][2];
-  let maxH = windowEvents[0][2];
-  for (let i = 1; i < windowEvents.length; i++) {
-    if (windowEvents[i][2] < minH) minH = windowEvents[i][2];
-    if (windowEvents[i][2] > maxH) maxH = windowEvents[i][2];
+function drawCurve(events, now, chartX, chartY, chartW, chartH) {
+  const windowStart = now - LOOKBACK_MS;
+  const windowEnd = windowStart + WINDOW_MS;
+  let minH = levelAt(events, windowStart);
+  let maxH = minH;
+  const columns = 28;
+  for (let i = 0; i <= columns; i++) {
+    const level = levelAt(events, windowStart + ((windowEnd - windowStart) * i) / columns);
+    if (level < minH) minH = level;
+    if (level > maxH) maxH = level;
   }
   const pad = Math.max(8, Math.round((maxH - minH) * 0.12));
   minH -= pad;
   maxH += pad;
 
-  const t0 = windowEvents[0][0];
-  const t1 = windowEvents[windowEvents.length - 1][0];
-  const columns = 26;
   const colW = Math.max(4, Math.floor((chartW - 16) / columns));
   for (let i = 0; i < columns; i++) {
-    const at = t0 + ((t1 - t0) * i) / (columns - 1);
-    let level = windowEvents[0][2];
-    for (let e = 0; e < windowEvents.length - 1; e++) {
-      if (at >= windowEvents[e][0] && at <= windowEvents[e + 1][0]) {
-        level = curveLevel(windowEvents[e], windowEvents[e + 1], at);
-        break;
-      }
-    }
-    const top = chartY + 8 + Math.round(((maxH - level) / (maxH - minH)) * (chartH - 24));
-    const bottom = chartY + chartH - 8;
+    const at = windowStart + ((windowEnd - windowStart) * i) / (columns - 1);
+    const level = levelAt(events, at);
+    const top = chartY + 8 + Math.round(((maxH - level) / (maxH - minH)) * (chartH - 28));
+    const bottom = chartY + chartH - 22;
     createWidget(widget.FILL_RECT, {
       x: chartX + 8 + i * colW,
       y: top,
       w: Math.max(3, colW - 1),
       h: Math.max(4, bottom - top),
-      color: 0x7ee7ff,
+      color: at < now ? 0x3d8eaa : 0x7ee7ff,
     });
   }
+
+  let nowX = chartX + 8 + Math.round(((now - windowStart) / WINDOW_MS) * (chartW - 16));
+  if (nowX < chartX + 4) nowX = chartX + 4;
+  if (nowX > chartX + chartW - 8) nowX = chartX + chartW - 8;
+  createWidget(widget.FILL_RECT, {
+    x: nowX,
+    y: chartY + 6,
+    w: 4,
+    h: chartH - 28,
+    color: 0xffe08a,
+  });
+  createWidget(widget.TEXT, {
+    x: Math.max(chartX + 4, Math.min(nowX - 16, chartX + chartW - 40)),
+    y: chartY + chartH - 20,
+    w: 36,
+    h: 16,
+    color: 0xffe08a,
+    text_size: 12,
+    align_h: align.CENTER_H,
+    text: "Now",
+  });
 }
 
 export function paintHome(station, events) {
@@ -95,7 +117,7 @@ export function paintHome(station, events) {
       w: width - 24,
       h: 46,
       radius: 16,
-      text: station.place + "  ▾",
+      text: station.place,
       text_size: 22,
       color: 0x083040,
       normal_color: 0xf4fbff,
@@ -104,6 +126,15 @@ export function paintHome(station, events) {
         push({ url: "page/places" });
       },
     });
+    for (let row = 0; row < 5; row++) {
+      createWidget(widget.FILL_RECT, {
+        x: width - 34 + row,
+        y: 88 + row * 2,
+        w: 10 - row * 2,
+        h: 2,
+        color: 0x083040,
+      });
+    }
 
     if (nextEvents.length === 0) {
       label(width, 160, 90, 22, 0xffffff, "No later tides are stored for " + station.place + ".");
@@ -130,42 +161,43 @@ export function paintHome(station, events) {
     });
     drawCurve(events, now, chartX, chartY, chartW, chartH);
 
-    let rowY = chartY + chartH + 6;
-    for (let i = 1; i < nextEvents.length && rowY + 26 < height - 8; i++) {
-      const event = nextEvents[i];
-      const isHigh = event[1] === 1;
+    let rowY = chartY + chartH + 10;
+    const rowH = 32;
+    for (let i = 1; i < nextEvents.length && rowY + rowH < height - 6; i++) {
+      const tide = nextEvents[i];
+      const isHigh = tide[1] === 1;
       createWidget(widget.TEXT, {
         x: 16,
         y: rowY,
-        w: 64,
-        h: 26,
+        w: 70,
+        h: rowH,
         color: isHigh ? 0xffe08a : 0xd7f4ff,
-        text_size: 18,
+        text_size: 22,
         align_v: align.CENTER_V,
         text: isHigh ? "High" : "Low",
       });
       createWidget(widget.TEXT, {
-        x: 84,
+        x: 90,
         y: rowY,
-        w: width - 190,
-        h: 26,
+        w: width - 210,
+        h: rowH,
         color: 0xffffff,
-        text_size: 18,
+        text_size: 22,
         align_v: align.CENTER_V,
-        text: formatClock(event[0], zone),
+        text: formatClock(tide[0], zone),
       });
       createWidget(widget.TEXT, {
-        x: width - 110,
+        x: width - 116,
         y: rowY,
-        w: 94,
-        h: 26,
+        w: 100,
+        h: rowH,
         color: 0xd7f4ff,
-        text_size: 18,
+        text_size: 22,
         align_h: align.RIGHT,
         align_v: align.CENTER_V,
-        text: formatHeight(event[2]),
+        text: formatHeight(tide[2]),
       });
-      rowY += 26;
+      rowY += rowH;
     }
   } catch (error) {
     label(width, 140, 160, 22, 0xffffff, "Tide Times could not draw this screen.");

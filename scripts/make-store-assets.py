@@ -111,7 +111,9 @@ def draw_home(station, events, zones, now):
     draw.text((WIDTH - 18, 20), "5:08", font=font(20), fill="white", anchor="ra")
 
     rounded(draw, (12, 70, WIDTH - 12, 116), 16, "#f4fbff")
-    draw.text((WIDTH / 2, 93), station["place"] + "  ▾", font=font(22, True), fill="#083040", anchor="mm")
+    draw.text((WIDTH / 2, 93), station["place"], font=font(22, True), fill="#083040", anchor="mm")
+    for row in range(5):
+        draw.rectangle((WIDTH - 34 + row, 88 + row * 2, WIDTH - 34 + row + 10 - row * 2, 90 + row * 2), fill="#083040")
 
     later = upcoming(events, now, 4)
     nxt = later[0]
@@ -124,36 +126,42 @@ def draw_home(station, events, zones, now):
 
     chart = (12, 218, WIDTH - 12, 336)
     rounded(draw, chart, 16, "#083848")
-    index = 0
-    while index < len(events) and events[index][0] < now:
-        index += 1
-    window = events[max(0, index - 1) : max(0, index - 1) + 5]
-    min_h = min(event[2] for event in window)
-    max_h = max(event[2] for event in window)
+    window_start = now - 2 * 3600000
+    window_end = window_start + 16 * 3600000
+
+    def level_at(at):
+        if at <= events[0][0]:
+            return events[0][2]
+        for left, right in zip(events, events[1:]):
+            if left[0] <= at <= right[0]:
+                return curve_level(left, right, at)
+        return events[-1][2]
+
+    columns = 28
+    levels = [level_at(window_start + (window_end - window_start) * i / columns) for i in range(columns + 1)]
+    min_h = min(levels)
+    max_h = max(levels)
     pad = max(8, round((max_h - min_h) * 0.12))
     min_h -= pad
     max_h += pad
-    t0, t1 = window[0][0], window[-1][0]
-    columns = 26
     col_w = max(4, (WIDTH - 24 - 16) // columns)
     for i in range(columns):
-        at = t0 + (t1 - t0) * i / (columns - 1)
-        level = window[0][2]
-        for left, right in zip(window, window[1:]):
-            if left[0] <= at <= right[0]:
-                level = curve_level(left, right, at)
-                break
-        top = 226 + round(((max_h - level) / (max_h - min_h)) * 94)
+        at = window_start + (window_end - window_start) * i / (columns - 1)
+        level = level_at(at)
+        top = 226 + round(((max_h - level) / (max_h - min_h)) * 90)
         x = 20 + i * col_w
-        draw.rectangle((x, top, x + max(3, col_w - 1), 328), fill="#7ee7ff")
+        draw.rectangle((x, top, x + max(3, col_w - 1), 314), fill="#3d8eaa" if at < now else "#7ee7ff")
+    now_x = 20 + round(((now - window_start) / (window_end - window_start)) * (WIDTH - 40))
+    draw.rectangle((now_x, 224, now_x + 4, 314), fill="#ffe08a")
+    draw.text((now_x + 2, 322), "Now", font=font(12, True), fill="#ffe08a", anchor="mm")
 
-    row_y = 342
+    row_y = 350
     for event in later[1:]:
         is_high = event[1] == 1
-        draw.text((16, row_y), "High" if is_high else "Low", font=font(18), fill="#ffe08a" if is_high else "#d7f4ff")
-        draw.text((84, row_y), format_clock(event[0], station["timezone"], zones), font=font(18), fill="white")
-        draw.text((WIDTH - 16, row_y), format_height(event[2]), font=font(18), fill="#d7f4ff", anchor="ra")
-        row_y += 26
+        draw.text((16, row_y), "High" if is_high else "Low", font=font(22), fill="#ffe08a" if is_high else "#d7f4ff")
+        draw.text((90, row_y), format_clock(event[0], station["timezone"], zones), font=font(22), fill="white")
+        draw.text((WIDTH - 16, row_y), format_height(event[2]), font=font(22), fill="#d7f4ff", anchor="ra")
+        row_y += 32
     return image
 
 
