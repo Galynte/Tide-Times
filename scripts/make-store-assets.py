@@ -165,19 +165,35 @@ def draw_home(station, events, zones, now):
     return image
 
 
-def draw_places(stations):
+def load_menu():
+    text = (ROOT / "data" / "menu.js").read_text()
+    start = text.index("export const MENU = ") + len("export const MENU = ")
+    return [line.split("|") for line in json.loads(text[start:].strip().rstrip(";")).split("\n")]
+
+
+def draw_places(menu):
+    counts = {}
+    for row in menu:
+        area, continent, country = row[3], row[4], row[5]
+        if continent == "North America" and country == "United States" and area:
+            counts[area] = counts.get(area, 0) + 1
+    rows = [("Back", "North America / United States")]
+    for area in sorted(counts, key=str.lower):
+        rows.append((area, f"{counts[area]} {'place' if counts[area] == 1 else 'places'}"))
+
     image = Image.new("RGB", (WIDTH, HEIGHT), "#0c4a60")
     draw = ImageDraw.Draw(image)
     draw.rectangle((0, 0, WIDTH, 62), fill="#083848")
     draw.text((18, 18), "Tide Times", font=font(22, True), fill="white")
     draw.text((WIDTH - 18, 20), "5:08", font=font(20), fill="white", anchor="ra")
-    y = 76
-    for station in stations[:5]:
-        rounded(draw, (12, y, WIDTH - 12, y + 72), 16, "#145e78")
-        draw.text((28, y + 12), station["place"], font=font(22, True), fill="white")
-        meta = station["region"] + ("  ·  selected" if station["place"] == "New York" else "")
-        draw.text((28, y + 42), meta, font=font(16), fill="#d7f4ff")
-        y += 82
+    y = 68
+    for name, meta in rows:
+        rounded(draw, (0, y, WIDTH - 1, y + 71), 16, "#145e78")
+        draw.text((16, y + 12), name, font=font(22, True), fill="white")
+        draw.text((16, y + 42), meta, font=font(16), fill="#d7f4ff")
+        y += 80
+        if y >= HEIGHT:
+            break
     return image
 
 
@@ -203,7 +219,7 @@ def main():
     shots = {
         "screenshot-1-new-york.png": draw_home(by_place["New York"], load_events(by_place["New York"]["id"]), zones, now),
         "screenshot-2-boston.png": draw_home(by_place["Boston"], load_events(by_place["Boston"]["id"]), zones, now),
-        "screenshot-3-harbors.png": draw_places(stations),
+        "screenshot-3-harbors.png": draw_places(load_menu()),
         "screenshot-4-london.png": draw_home(by_place["London"], load_events(by_place["London"]["id"]), zones, now),
     }
     for name, screen in shots.items():
